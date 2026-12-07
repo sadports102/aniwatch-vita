@@ -194,7 +194,6 @@ Development builds have been tested on PS Vita and PS TV. The storage migration 
 
 ### Planned for 0.2.1 (not included)
 
-- Background downloads and a download queue.
 - Offline video conversion/remuxing for compatible playback.
 - Further resource optimisation, playback compatibility and translation improvements.
 
