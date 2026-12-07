@@ -175,7 +175,6 @@ The default build includes the branded packaging target. The installable package
 
 ## Changes in 0.2.0
 
-- Added online anime browsing and playback alongside the original local library.
 - Added a new HD playback backend and experimental local MKV support.
 - Improved buffering, seeking, subtitle controls, playback recovery and automatic episode progression.
 - Added AniSkip search, saved suggestions, remembered season mappings and manual-mark priority.
