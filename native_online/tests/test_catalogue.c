@@ -1,0 +1,14 @@
+#include <assert.h>
+#include "../catalogue_core.h"
+static CatTok tok[CAT_TOK_MAX];
+int main(int argc,char **argv){
+    CatJson j;CatAnime a[4];CatEpisode e[4];char u[4096];
+    const char *list="{\"links\":{\"next\":\"https://example.org/next\"},\"data\":[{\"id\":\"42\",\"attributes\":{\"canonicalTitle\":\"Fallback\",\"titles\":{\"en\":\"Example Title\"},\"episodeCount\":12,\"averageRating\":\"82.5\",\"status\":\"current\",\"synopsis\":\"Line\\nTwo\",\"posterImage\":{\"small\":\"https://example.org/a.jpg\"},\"coverImage\":{\"small\":\"https://example.org/b.jpg\"}}},{\"id\":\"43\",\"attributes\":{\"canonicalTitle\":\"Second\",\"episodeCount\":null}},{\"id\":\"44\",\"attributes\":{\"canonicalTitle\":\"Excluded\",\"nsfw\":true}}]}";
+    assert(cat_parse(&j,list,tok));assert(cat_animes(&j,a,4)==2);assert(cat_more(&j));assert(a[0].id==42&&a[0].episodes==12);assert(!strcmp(a[0].title,"Example Title"));assert(!strcmp(a[0].score,"82.5"));assert(!strcmp(a[0].synopsis,"Line Two"));assert(!strcmp(a[0].cover,"https://example.org/a.jpg"));assert(!strcmp(a[0].banner,"https://example.org/b.jpg"));assert(!strcmp(a[1].title,"Second")&&!a[1].episodes);
+    assert(cat_parse(&j,"{\"links\":{\"next\":null},\"data\":[{\"id\":\"101\",\"attributes\":{\"number\":1,\"canonicalTitle\":\"Episode\",\"airdate\":\"2024-01-01\"}},{\"id\":\"102\",\"attributes\":{\"number\":2}}]}",tok));assert(cat_episodes(&j,e,4)==2&&e[0].number==1&&e[1].number==2&&!cat_more(&j));assert(!strcmp(e[1].title,"Episode 2"));
+    assert(!cat_parse(&j,"{\"data\":[1,]}",tok));assert(!cat_parse(&j,"{\"x\":01}",tok));assert(!cat_parse(&j,"[\"\\u00xx\"]",tok));assert(!cat_parse(&j,"{}x",tok));assert(!cat_parse(&j,"{\"bad\":\"unfinished}",tok));
+    FILE *f=tmpfile();assert(f);fputs("# comment\n42 1 sub 720 https://example.org/sub\n42 1 dub 480 https://example.org/dub480\n42 1 dub 720 https://example.org/dub720\n42 2 dub 720 http://example.org/insecure\n42 3 dub 720 https://example.org/duplicate1\n42 3 dub 720 https://example.org/duplicate2\n",f);rewind(f);
+    assert(cat_source(f,42,1,1,720,u,sizeof u)&&!strcmp(u,"https://example.org/dub720"));rewind(f);assert(cat_source(f,42,1,0,720,u,sizeof u)&&!strcmp(u,"https://example.org/sub"));rewind(f);assert(!cat_source(f,42,1,1,360,u,sizeof u));rewind(f);assert(!cat_source(f,42,2,1,720,u,sizeof u));rewind(f);assert(!cat_source(f,42,3,1,720,u,sizeof u)&&!u[0]);fclose(f);
+    for(int i=1;i<argc;i++){FILE *in=fopen(argv[i],"rb");assert(in);char *buf=malloc(CAT_BODY_MAX+1);assert(buf);size_t n=fread(buf,1,CAT_BODY_MAX,in);assert(feof(in)&&!ferror(in));fclose(in);buf[n]=0;assert(cat_parse(&j,buf,tok));assert(cat_animes(&j,a,4)==3&&cat_more(&j));printf("PASS fixture: %s, first=%d %s\n",argv[i],a[0].id,a[0].title);assert(a[0].id==7442||a[0].id==1555);free(buf);}
+    puts("PASS: catalogue JSON, metadata, episode paging, exact language/quality handoff, duplicate and insecure URL rejection");return 0;
+}
